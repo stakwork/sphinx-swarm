@@ -246,7 +246,16 @@ impl Node {
 impl Default for User {
     fn default() -> Self {
         let username = "admin";
-        let default_password = getenv("PASSWORD").unwrap_or("password".to_string());
+        let default_password = getenv("PASSWORD").unwrap_or_else(|| {
+            use rand::{distributions::Alphanumeric, Rng};
+            let generated: String = rand::thread_rng()
+                .sample_iter(&Alphanumeric)
+                .take(24)
+                .map(char::from)
+                .collect();
+            println!("[sphinx-swarm] Generated admin password (first boot): {}", generated);
+            generated
+        });
         let pass_hash =
             bcrypt::hash(default_password, bcrypt::DEFAULT_COST).expect("failed to bcrypt");
         Self {

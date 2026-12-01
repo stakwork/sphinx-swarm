@@ -18,7 +18,7 @@ pub fn set_jwt_key(b: &str) {
 }
 fn get_jwt_key() -> String {
     let jk = &*JWT_KEY.lock().unwrap();
-    jk.clone().unwrap_or("some-secret".to_string()).to_owned()
+    jk.clone().expect("JWT_KEY has not been set — aborting").to_owned()
 }
 
 #[derive(Clone)]

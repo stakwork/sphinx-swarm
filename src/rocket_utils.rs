@@ -84,3 +84,62 @@ impl<'r, 'o: 'r> Responder<'r, 'o> for Error {
         }
     }
 }
+
+// ── Login rate-limiting fairing ─────────────────────────────────────────────
+
+use governor::{DefaultKeyedRateLimiter, Quota};
+use std::net::IpAddr;
+use std::num::NonZeroU32;
+use std::sync::Arc as StdArc;
+
+/// Allows 5 login attempts per minute per IP.
+/// Applied only to /api/login and /api/auth/login.
+pub struct LoginRateLimitFairing {
+    limiter: StdArc<DefaultKeyedRateLimiter<IpAddr>>,
+}
+
+impl LoginRateLimitFairing {
+    pub fn new() -> Self {
+        let quota = Quota::per_minute(NonZeroU32::new(5).unwrap());
+        Self {
+            limiter: StdArc::new(DefaultKeyedRateLimiter::keyed(quota)),
+        }
+    }
+}
+
+#[derive(Copy, Clone)]
+struct RateLimited(bool);
+
+#[rocket::async_trait]
+impl Fairing for LoginRateLimitFairing {
+    fn info(&self) -> Info {
+        Info {
+            name: "Login Rate Limiter",
+            kind: Kind::Request | Kind::Response,
+        }
+    }
+
+    async fn on_request(&self, req: &mut Request<'_>, _data: &mut Data<'_>) {
+        let path = req.uri().path().as_str();
+        if path != "/api/login" && path != "/api/auth/login" {
+            return;
+        }
+        let ip: IpAddr = req
+            .client_ip()
+            .unwrap_or_else(|| IpAddr::from([127, 0, 0, 1]));
+        if self.limiter.check_key(&ip).is_err() {
+            req.local_cache(|| RateLimited(true));
+        }
+    }
+
+    async fn on_response<'r>(&self, req: &'r Request<'_>, res: &mut Response<'r>) {
+        let path = req.uri().path().as_str();
+        if path != "/api/login" && path != "/api/auth/login" {
+            return;
+        }
+        if req.local_cache(|| RateLimited(false)).0 {
+            res.set_status(http::Status::TooManyRequests);
+            res.set_raw_header("Retry-After", "60");
+        }
+    }
+}

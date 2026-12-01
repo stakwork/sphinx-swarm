@@ -6,7 +6,7 @@ use crate::cmd::{ChangeAdminInfo, ChangePasswordInfo, Cmd, LoginInfo, SwarmCmd};
 use crate::events::{get_event_tx, EventChan};
 use crate::handler;
 use crate::logs::{get_log_tx, LogChans, LOGS};
-use crate::rocket_utils::{Error, Result, CORS};
+use crate::rocket_utils::{Error, LoginRateLimitFairing, Result, CORS};
 use bollard::Docker;
 use fs::{relative, FileServer};
 use response::stream::{Event, EventStream};
@@ -52,6 +52,7 @@ pub async fn launch_rocket(
             ],
         )
         .attach(CORS)
+        .attach(LoginRateLimitFairing::new())
         .manage(tx)
         .manage(log_txs)
         .manage(event_tx)
@@ -89,6 +90,7 @@ pub async fn launch_rocket_direct(
             ],
         )
         .attach(CORS)
+        .attach(LoginRateLimitFairing::new())
         .manage(docker)
         .manage(ProjectName(proj))
         .manage(log_txs)

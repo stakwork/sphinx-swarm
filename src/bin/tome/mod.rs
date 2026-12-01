@@ -13,14 +13,20 @@ use tokio::sync::{mpsc, Mutex};
 const DUFS: &str = "dufs";
 const RQBIT: &str = "rqbit";
 const TOME: &str = "tome";
-const JWT_KEY: &str = "asdfasdfasdf";
 
 #[rocket::main]
 pub async fn main() -> Result<()> {
     let docker = dockr();
     sphinx_swarm::utils::setup_logs();
 
-    let stack = make_stack();
+    use rand::{distributions::Alphanumeric, Rng};
+    let jwt_key: String = rand::thread_rng()
+        .sample_iter(&Alphanumeric)
+        .take(32)
+        .map(char::from)
+        .collect();
+    let mut stack = make_stack();
+    stack.jwt_key = jwt_key;
     log::info!("STACK {:?}", stack);
 
     sphinx_swarm::auth::set_jwt_key(&stack.jwt_key);
@@ -74,7 +80,6 @@ fn make_stack() -> Stack {
         nodes: ns,
         host: None,
         users: vec![Default::default()],
-        jwt_key: JWT_KEY.to_string(),
         ready: false,
         ..Default::default()
     }
