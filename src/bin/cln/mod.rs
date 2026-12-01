@@ -19,7 +19,6 @@ const BTC: &str = "btc_1";
 const CLN1: &str = "cln_1";
 const CLN2: &str = "cln_2";
 const LSS: &str = "lss_1";
-const JWT_KEY: &str = "e8int45s0pofgtye";
 const LND_1: &str = "lnd_1";
 
 #[rocket::main]
@@ -27,7 +26,14 @@ pub async fn main() -> Result<()> {
     let docker = dockr();
     sphinx_swarm::utils::setup_logs();
 
-    let stack = make_stack();
+    use rand::{distributions::Alphanumeric, Rng};
+    let jwt_key: String = rand::thread_rng()
+        .sample_iter(&Alphanumeric)
+        .take(32)
+        .map(char::from)
+        .collect();
+    let mut stack = make_stack();
+    stack.jwt_key = jwt_key;
     log::info!("STACK {:?}", stack);
 
     sphinx_swarm::auth::set_jwt_key(&stack.jwt_key);
@@ -144,7 +150,6 @@ fn make_stack() -> Stack {
         nodes,
         host: None,
         users: vec![Default::default()],
-        jwt_key: JWT_KEY.to_string(),
         ready: false,
         ip: None,
         // test cln2 updating

@@ -36,6 +36,10 @@ use rocket::tokio::time::Duration;
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 
+/// Pre-computed bcrypt hash used to prevent username-enumeration via timing.
+/// Both the found-user and not-found paths run bcrypt, equalising response time.
+static DUMMY_HASH: &str = "$2b$12$WXuX7fGDNNGVNJZAoSbkBe3RWFaFUFzJJIVuBhMiJEt4gkFAYbJ4a";
+
 #[cfg(test)]
 mod access_tests {
     use super::*;
@@ -353,7 +357,11 @@ pub async fn handle(
                             Some(serde_json::to_string(&hm)?)
                         }
                     }
-                    None => Some("".to_string()),
+                    None => {
+                        // constant-time: always run bcrypt to prevent username enumeration
+                        let _ = bcrypt::verify("dummy", DUMMY_HASH);
+                        Some("".to_string())
+                    }
                 }
             }
             SwarmCmd::ChangePassword(cp) => {

@@ -60,14 +60,6 @@ fn _traefik(img: &TraefikImage) -> Config<String> {
     let name = img.name.clone();
     let image = "traefik:v2.11.63";
     let mut ports = vec!["80", "443"];
-    let insecure = match std::env::var("TRAEFIK_INSECURE") {
-        Ok(_) => true,
-        Err(_) => false,
-    };
-    // for the web dashboard
-    if insecure {
-        ports.push("8080");
-    }
     let extra_vols = vec![
         "/var/run/docker.sock:/var/run/docker.sock",
         "/home/admin/letsencrypt:/letsencrypt",
@@ -89,10 +81,6 @@ fn _traefik(img: &TraefikImage) -> Config<String> {
         log::info!("traefik: testing ca server");
     } else {
         log::info!("traefik: prod ca server");
-    }
-    if insecure {
-        cmd.push("--log.level=DEBUG");
-        cmd.push("--api.insecure=true");
     }
     // access log to stdout (shipped to CloudWatch by Fluent Bit); opt out with TRAEFIK_ACCESS_LOG=false
     // NOTE: if a load balancer or CDN is in front of Traefik, add

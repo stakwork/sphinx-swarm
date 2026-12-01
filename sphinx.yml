@@ -11,7 +11,6 @@ services:
       - sphinx-swarm
     command:
       - "--log.level=DEBUG"
-      - "--api.insecure=true"
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
       - "--entrypoints.web.address=:80"
@@ -29,7 +28,7 @@ services:
       # The HTTP port
       - 80:80
       # The Web UI (enabled by --api.insecure=true)
-      - 8080:8080
+      - "127.0.0.1:8080:8080"
       # entrypoints
       - 443:443
       - 8883:8883
@@ -54,7 +53,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /home/admin/vol:/vol
     ports:
-      - 8000:8000
+      - "127.0.0.1:8000:8000"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.elements.rule=Host(`app.${HOST}`)"
